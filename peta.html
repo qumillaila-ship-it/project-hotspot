@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="id" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Peta Hotspot Karhutla Kalimantan Tengah 2026</title>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-minimap@3.6.1/dist/Control.MiniMap.min.css">
+  <link href="css/tema.css" rel="stylesheet">
+  <style>
+    body.halaman-peta{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+    .aplikasi{flex:1;min-height:0;display:grid;grid-template-columns:320px 1fr}
+    .panel{background:var(--panel);border-right:1px solid var(--garis);overflow-y:auto}
+    .bagian{padding:1rem 1.25rem;border-bottom:1px solid var(--garis)}
+    .teks-kecil{font-size:.85rem;color:var(--redup)}
+    #peta{min-height:0;background:var(--malam)}
+    .legenda{list-style:none;padding:0;margin:0;font-size:.9rem}
+    .legenda li{display:flex;align-items:center;gap:.6rem;margin-bottom:.5rem}
+    .titik{width:12px;height:12px;border-radius:50%;flex:none}
+    .titik-tinggi{background:#FF3D2E}
+    .titik-sedang{background:#FFA94D}
+    .garis-legenda{width:18px;height:0;border-top:2px solid #7DB2E6;flex:none}
+    @media (max-width:768px){
+      .aplikasi{grid-template-columns:1fr;grid-template-rows:60% 40%}
+      #peta{order:-1}
+    }
+  </style>
+</head>
+<body class="halaman-peta">
+<nav class="navbar navbar-karhutla">
+  <div class="container-fluid px-3">
+    <a class="navbar-brand fw-bold" href="index.php">Karhutla Kalimantan Tengah <span class="fw-normal text-secondary">2026</span></a>
+    <div class="nav-tautan">
+      <a href="index.php">Beranda</a>
+      <a href="peta.html" aria-current="page">Peta</a>
+      <a href="tabel.php">Data tabel</a>
+    </div>
+  </div>
+</nav>
+
+<div class="aplikasi">
+  <aside class="panel">
+    <div class="bagian">
+      <h1 class="h5 mb-2">Sebaran hotspot karhutla</h1>
+      <p class="teks-kecil mb-0">Setiap titik adalah satu deteksi hotspot oleh satelit. Gunakan ikon di pojok kanan atas peta untuk mengganti peta dasar dan menyalakan atau mematikan layer.</p>
+    </div>
+    <div class="bagian">
+      <ul class="legenda">
+        <li><span class="titik titik-tinggi"></span>Hotspot, confidence tinggi (80 ke atas)</li>
+        <li><span class="titik titik-sedang"></span>Hotspot, confidence sedang (30 sampai 79)</li>
+        <li><span class="garis-legenda"></span>Batas kabupaten</li>
+      </ul>
+    </div>
+    <div class="bagian teks-kecil">
+      Hotspot merupakan indikasi titik panas dari satelit, bukan luas kebakaran. Sumber: NASA FIRMS (MODIS), 15 Januari sampai 3 Desember 2026, confidence 30 ke atas.
+    </div>
+  </aside>
+  <main id="peta" aria-label="Peta hotspot"></main>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet-minimap@3.6.1/dist/Control.MiniMap.min.js"></script>
+<script>
+const WMS = 'http://localhost:8080/geoserver/karhutla/wms';
+
+const peta = L.map('peta').fitBounds([[-3.6, 110.7], [0.8, 115.9]]);
+
+const urlOSM = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const attrOSM = '&copy; OpenStreetMap contributors';
+const gelap = L.tileLayer(urlOSM, { attribution: attrOSM, maxZoom: 19, className: 'tile-gelap' }).addTo(peta);
+const jalan = L.tileLayer(urlOSM, { attribution: attrOSM, maxZoom: 19 });
+const satelit = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles &copy; Esri', maxZoom: 18 });
+const topo = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles &copy; Esri', maxZoom: 18 });
+
+const kab = L.tileLayer.wms(WMS, { layers: 'karhutla:kab_kalteng', styles: 'batas_kabupaten', format: 'image/png', transparent: true }).addTo(peta);
+const hotspot = L.tileLayer.wms(WMS, { layers: 'karhutla:hotspot_titik', styles: 'hotspot_karhutla', format: 'image/png', transparent: true }).addTo(peta);
+
+/// Klik peta untuk melihat nama kabupaten
+peta.on('click', e => {
+  if (!peta.hasLayer(kab)) return;
+  const ukuran = peta.getSize();
+  const batas = peta.getBounds();
+  const sw = L.CRS.EPSG3857.project(batas.getSouthWest());
+  const ne = L.CRS.EPSG3857.project(batas.getNorthEast());
+  const url = 'info.php?service=WMS&version=1.1.1&request=GetFeatureInfo'
+    + '&layers=karhutla:kab_kalteng&query_layers=karhutla:kab_kalteng&styles='
+    + '&srs=EPSG:3857&bbox=' + [sw.x, sw.y, ne.x, ne.y].join(',')
+    + '&width=' + ukuran.x + '&height=' + ukuran.y
+    + '&x=' + Math.round(e.containerPoint.x) + '&y=' + Math.round(e.containerPoint.y)
+    + '&info_format=application/json';
+
+  fetch(url)
+    .then(r => r.json())
+    .then(data => {
+      if (data.features.length === 0) return;
+      const nama = data.features[0].properties.NAME_2.replace(/([a-z])([A-Z])/g, '$1 $2');
+      L.popup()
+        .setLatLng(e.latlng)
+        .setContent('<strong style="color:#000">' + nama + '</strong>')
+        .openOn(peta);
+    })
+    .catch(err => console.error(err));
+});
+
+L.control.layers(
+  { 'Gelap': gelap, 'Terang': jalan, 'Citra satelit': satelit, 'Topografi': topo },
+  { 'Batas kabupaten': kab, 'Hotspot': hotspot },
+  { position: 'topright' }
+).addTo(peta);
+L.control.scale({ position: 'bottomleft', imperial: false }).addTo(peta);
+new L.Control.MiniMap(L.tileLayer(urlOSM, { className: 'tile-gelap' }), { toggleDisplay: true, position: 'bottomright' }).addTo(peta);
+</script>
+</body>
+</html>
