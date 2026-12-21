@@ -35,13 +35,21 @@ Hotspot adalah indikasi anomali suhu permukaan dari satelit, bukan jumlah kejadi
 ## Tangkapan Layar
 
 ### Landing Page
-![Landing page](screenshot/beranda.png)
+![Landing page](screenshot/landingpage.png)
+![Landing page ringkasan](screenshot/landingpage1.png)
+
+### Info Pembuat
+![Info pembuat](screenshot/pembuat.png)
 
 ### Peta Interaktif
 ![Peta interaktif](screenshot/peta.png)
+![Detail peta interaktif](screenshot/peta1.png)
 
-### Tabel Data
+### Tabel Data & CRUD
 ![Tabel data](screenshot/tabel.png)
+![Tambah data](screenshot/tambah.png)
+![Edit data](screenshot/edit.png)
+![Hapus data](screenshot/hapus.png)
 
 ## Cara Menjalankan
 
